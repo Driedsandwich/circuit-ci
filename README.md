@@ -8,35 +8,38 @@ The local evaluator implements TAP-02 (Draft), including LATCH state ordering, R
 
 ## What it is
 
-circuit-ci is read-only CI and observability for TapeOut circuits on X Layer: test on-chain behavior, detect changes after tape-out, and inspect dependencies. It is an MIT-licensed, dependency-free Node.js 22 toolkit with a CLI, a GitHub Action, an MCP server and a public index. `check` compares an expected truth table or LATCH step sequence against both a local port of the TAP-02 reference evaluator and on-chain `eval` or `step`, and reports every mismatch with CI exit codes. `snapshot` and `drift` fingerprint the netlist bytes, `circuitInfo` and every REF dependency, recursively.
+circuit-ci checks that circuits taped out on X Layer still compute what they should. TapeOut is a protocol that stores logic circuits as contracts on the X Layer blockchain, where products and other circuits can use them ("tape-out" means publishing a circuit this way). circuit-ci is an MIT-licensed Node.js 22 toolkit with no dependencies, in four forms: a command-line tool, a GitHub Action, an MCP server (the standard way AI agents call tools) and a public index.
+
+- `check` takes the expected outputs of a circuit: a truth table, or a sequence of steps for circuits with LATCH memory. It evaluates every case twice, locally with a port of the TAP-02 reference evaluator and on chain with the circuit's own `eval` or `step`. It lists every mismatch and exits with code 0 (pass), 1 (failure) or 2 (error), so a CI job can stop on failure.
+- `snapshot` saves a fingerprint of a circuit: the SHA-256 of its netlist bytes, its `circuitInfo`, and the same for every circuit it uses through REF elements, recursively. `drift` later re-reads the chain and reports anything that differs from the snapshot.
 
 ## Who it is for and how we reach them
 
-Circuit designers; teams building DeWEB apps, games or agents on TapeOut circuits; ecosystem teams who want to see what is actually on chain; and AI agents. Plan: make the open-source CLI, the GitHub Action, the MCP tools and the public index point to each other. Every circuit page in the index shows the exact commands to test and watch that circuit.
+Circuit designers; teams that build DeWEB sites, games or agents on TapeOut circuits; ecosystem teams who want to see what is actually on chain; and AI agents. Plan: make each form lead to the others. Every circuit page in the index shows the exact commands to test and watch that circuit, and the README shows how to add the GitHub Action and the MCP server.
 
 ## How it uses TapeOut on X Layer
 
-Everything is read-only `eth_call`; it never signs or sends a transaction. circuit-ci reads taped-out netlists and `circuitInfo`, calls TapeOut `eval` and `step`, and follows REF targets recursively. Watching for change matters because the TAP-02 specification notes that processor contracts are beacon proxies and the factory is not sealed, so stored netlists and their evaluation could change after tape-out, and REF circuits depend on other circuits.
+Everything is a read-only `eth_call`; circuit-ci never signs or sends a transaction. It reads taped-out netlists and `circuitInfo`, calls TapeOut `eval` and `step`, and follows REF elements (one circuit using another) recursively. Watching matters because, in the words of the TAP-02 specification's security considerations, "processor contracts are beacon proxies and the factory is not sealed, so stored netlists and their evaluation could change after tape-out", and a circuit's meaning depends on the circuits it references.
 
 ## How it differs from existing tools
 
-Among the projects on the event's public voting page are circuit tools (an optimizer, natural language to NAND with exhaustive pre-tape-out checks, collaborative tape-out) and an integrity monitor for TapeOut and DeWEB. circuit-ci focuses on what is already on chain: live read-only checks against on-chain `eval` and `step`, change watching after tape-out that follows REF dependencies, CI exit codes and pull-request annotations, MCP tools for agents, and a public index of every readable circuit. The problem it addresses: products built on taped-out circuits need a repeatable way to confirm that those circuits, and the circuits they reference, still behave as expected.
+Among the roughly 40 projects on the event's public voting page are circuit tools (an optimizer, natural language to NAND with exhaustive checks before tape-out, collaborative tape-out) and an integrity monitor for TapeOut and DeWEB. circuit-ci focuses on circuits that are already on chain: it checks their behavior against on-chain `eval` and `step`, watches them for change after tape-out together with the circuits they reference, reports through CI exit codes and pull-request annotations, gives AI agents the same checks through MCP, and publishes an index of every circuit with a readable record in our scan. The problem it addresses: a product built on taped-out circuits needs a repeatable way to confirm that those circuits, and the circuits they reference, still behave as expected.
 
 ## Business model (plan, not yet validated)
 
-The open-source core stays MIT and free. The plan is a hosted layer around the index and monitoring: recurring drift checks, team alerts and history, and convenient API or agent access. This is a hypothesis, not validated revenue.
+The open-source core stays MIT and free. The plan is a hosted layer around the index and monitoring: scheduled drift checks, team alerts and history, and API access for agents and scripts. This is a hypothesis, not validated revenue.
 
 ## Why people would pay and keep using it
 
-Hypothesis: teams whose products depend on live circuits will pay for continuous, dependency-aware monitoring while local verification stays free. Use continues as long as those circuits and their REF dependencies remain part of a product and need re-checking.
+Hypothesis: teams whose products depend on taped-out circuits will pay for continuous monitoring that follows REF dependencies, while local verification stays free. The TAP-02 specification recommends that verifiers record, for every circuit they read, the block number, the REF closure and the circuit implementation behind the beacon; a hosted monitor keeps that record over time. Use continues as long as those circuits remain part of a product.
 
 ## What we built during the event
 
-Built by one person with AI coding assistance: the CLI, the GitHub Action, the MCP server and the public index. On X Layer, a REF circuit with 48 inputs and 24 outputs matched on-chain `eval` for 64 inputs, and a LATCH circuit matched on-chain `step` over an 8-step sequence for both state and outputs. A full read-only scan finished with 0 request errors: 12,009 readable circuits across 240 processors. The index lists 349 groups of circuits with identical netlist bytes (the largest has 1,545 circuits), 44 groups with the same function but different bytes, and the most referenced circuits; one circuit is referenced by 228 other circuits.
+Built during X Layer TapeOut Accelerate by one person with AI coding assistance: the CLI, the GitHub Action, the MCP server and the public index. Verified on X Layer: a circuit with REF elements (48 inputs, 24 outputs) matched on-chain `eval` for 64 different input patterns, and a LATCH circuit matched on-chain `step` over an 8-step sequence for both state and outputs. A full read-only scan of X Layer (2026-11-30, 0 request errors) found 12,009 circuits with readable records across 240 processors. The index shows 349 groups of circuits with identical netlist bytes (the largest has 1,545 circuits); 44 groups with the same inputs, outputs and truth table but different bytes, so designs can be compared by gate count (the full adder has 10 designs, from 9 to 31 gates); and the most referenced circuits (one is referenced by 228 other circuits).
 
 ## What is next
 
-Refresh the index on a schedule, add alerts for watched circuits, and harden the CI, MCP and drift workflow around live TapeOut data.
+Refresh the index on a schedule, send alerts when a watched circuit or one of its REF dependencies changes, and record the block number and the beacon's circuit implementation in every snapshot, as TAP-02 recommends.
 
 ## CLI
 
