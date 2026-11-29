@@ -10,10 +10,16 @@ const cli = path.join(__dirname, '..', 'bin', 'circuit-ci.js');
 const FULL_ADDER = '0xca6fa40e0b548aba9132f3f5050ee4c4c5eb7340';
 
 test('check emits GitHub annotations only inside GitHub Actions', offline ? { skip: 'CIRCUIT_CI_OFFLINE=1: network chain comparison disabled' } : {}, () => {
-  const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'full-adder.json'), 'utf8'));
-  const wrong = { cases: spec.cases.map(c => (c.in === '0b111' ? { in: c.in, out: '0b01' } : c)) };
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'circuit-ci-')), 'wrong.json');
-  fs.writeFileSync(file, JSON.stringify(wrong));
+  // The spec is built here, not read from examples/, so editing the example cannot change this test.
+  const cases = Array.from({ length: 8 }, (_, x) => {
+    const ones = (x & 1) + ((x >> 1) & 1) + ((x >> 2) & 1);
+    return { in: `0b${x.toString(2).padStart(3, '0')}`, out: `0b${(((ones >= 2) << 1) | (ones & 1)).toString(2).padStart(2, '0')}` };
+  });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'circuit-ci-'));
+  const good = path.join(dir, 'good.json');
+  const file = path.join(dir, 'wrong.json');
+  fs.writeFileSync(good, JSON.stringify({ cases }));
+  fs.writeFileSync(file, JSON.stringify({ cases: cases.map(c => (c.in === '0b111' ? { in: c.in, out: '0b01' } : c)) }));
   const env = { ...process.env, GITHUB_ACTIONS: 'true' };
   const run = spawnSync(process.execPath, [cli, 'check', FULL_ADDER, '1', '--spec', file], { env, encoding: 'utf8' });
   assert.equal(run.status, 1);
@@ -22,7 +28,7 @@ test('check emits GitHub annotations only inside GitHub Actions', offline ? { sk
   const plain = spawnSync(process.execPath, [cli, 'check', FULL_ADDER, '1', '--spec', file], { env: { ...process.env, GITHUB_ACTIONS: '' }, encoding: 'utf8' });
   assert.equal(plain.status, 1);
   assert.doesNotMatch(plain.stdout, /::error/);
-  const pass = spawnSync(process.execPath, [cli, 'check', FULL_ADDER, '1', '--spec', path.join(__dirname, '..', 'examples', 'full-adder.json')], { env, encoding: 'utf8' });
+  const pass = spawnSync(process.execPath, [cli, 'check', FULL_ADDER, '1', '--spec', good], { env, encoding: 'utf8' });
   assert.equal(pass.status, 0);
   assert.doesNotMatch(pass.stdout, /::error/);
 });
