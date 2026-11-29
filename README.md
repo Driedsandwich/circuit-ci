@@ -23,7 +23,7 @@ Everything is read-only RPC (`eth_call`, plus `eth_blockNumber` and `eth_getStor
 
 ## How it differs from existing tools
 
-Among the roughly 40 projects on the event's public voting page are circuit tools (an optimizer, natural language to NAND with exhaustive checks before tape-out, collaborative tape-out) and an integrity monitor for TapeOut and DeWEB. circuit-ci focuses on circuits that are already on chain: it checks their behavior against on-chain `eval` and `step`, watches them for change after tape-out together with the circuits they reference, reports through CI exit codes and pull-request annotations, gives AI agents the same checks through MCP, and publishes an index of every circuit with a readable record in our scan. The problem it addresses: a product built on taped-out circuits needs a repeatable way to confirm that those circuits, and the circuits they reference, still behave as expected.
+Among the roughly 40 projects on the event's public voting page are circuit tools (an optimizer, natural language to NAND with exhaustive checks before tape-out, collaborative tape-out) and an integrity monitor for TapeOut and DeWEB. circuit-ci complements them by focusing on circuits that are already on chain: it checks their behavior against on-chain `eval` and `step`, watches them for change after tape-out together with the circuits they reference, reports through CI exit codes and pull-request annotations, gives AI agents the same checks through MCP, and publishes an index of every circuit with a readable record in our scan. The problem it addresses: a product built on taped-out circuits needs a repeatable way to confirm that those circuits, and the circuits they reference, still behave as expected.
 
 ## Business model (plan, not yet validated)
 
@@ -31,7 +31,7 @@ The open-source core stays MIT and free. The plan is a hosted layer around the i
 
 ## Why people would pay and keep using it
 
-Hypothesis: teams whose products depend on taped-out circuits will pay for continuous monitoring that follows REF dependencies, while local verification stays free. The TAP-02 specification recommends that verifiers record, for every circuit they read, the block number, the REF closure and the circuit implementation behind the beacon; circuit-ci snapshots now record all three, and a hosted monitor would keep that record over time. Use continues as long as those circuits remain part of a product.
+Hypothesis: teams whose products depend on taped-out circuits will pay for continuous monitoring that follows REF dependencies, while local verification stays free. The TAP-02 specification recommends that verifiers record, for every circuit they read, the block number, the REF closure and the circuit implementation behind the beacon; circuit-ci snapshots now record all three, and a hosted monitor would keep that record over time. If that holds, use would continue for as long as those circuits remain part of a product.
 
 ## What we built during the event
 
