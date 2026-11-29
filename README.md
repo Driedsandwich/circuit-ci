@@ -4,7 +4,7 @@ circuit-ci is a test runner and change watcher for TapeOut circuits on X Layer. 
 
 The local evaluator implements TAP-02 (Draft), including LATCH state ordering, REF state blocks, and LSB-first bit packing. It ports TapeOut's MIT-licensed reference implementation and uses the official vectors in [`spec/vectors.json`](spec/vectors.json). [TAP-02 reference implementation](https://github.com/TapeOutProtocol/TAPs/blob/main/assets/tap-02/reference.py)
 
-**Public circuit index:** https://driedsandwich.github.io/circuit-ci/ · Built for X Layer TapeOut Accelerate
+**Public circuit index:** https://driedsandwich.github.io/circuit-ci/ · **Demo video:** https://youtu.be/H7Z5lcFF9WI · Built for X Layer TapeOut Accelerate
 
 ## What it is
 

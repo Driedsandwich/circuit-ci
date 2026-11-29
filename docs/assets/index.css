@@ -50,6 +50,7 @@ code, .mono { font-size: .88em; }
 .masthead { background: var(--surface); border-bottom: 1px solid var(--line); }
 .masthead-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.5rem; min-height: 4.15rem; padding-block: .5rem; }
 .brand { display: inline-flex; align-items: center; gap: .6rem; color: var(--text); font-weight: 750; text-decoration: none; }
+.mark-img { border-radius: .4rem; vertical-align: middle; }
 .mark { background: var(--hero); color: var(--hero-accent); border-radius: .35rem; padding: .13rem .45rem; font-size: 1.2rem; line-height: 1.4; }
 nav, .footer div { display: flex; flex-wrap: wrap; gap: .45rem clamp(.8rem, 2.5vw, 1.8rem); }
 nav a { color: var(--text); font-weight: 550; font-size: .875rem; text-decoration: none; padding: .37rem 0; }
