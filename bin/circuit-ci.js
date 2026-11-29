@@ -62,6 +62,8 @@ async function main(argv) {
   const args = parseArgs(argv);
   if (args.command === 'drift') {
     const result = await driftCheck(readJson(args.file));
+    console.log(`snapshot block: ${result.snapshotBlock ?? 'unknown'}, current block: ${result.currentBlock}`);
+    if (result.note) console.log(`note: ${result.note}`);
     if (result.drift) {
       for (const change of result.changes) { console.log(`drift: ${change}`); annotate('circuit-ci drift', change); }
       return 1;

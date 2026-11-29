@@ -6,6 +6,8 @@ const { XLayerClient } = require('./xlayer');
 
 const CHAIN_ID = 196;
 const INFO_FIELDS = ['nIn', 'nOut', 'nState', 'gateCount'];
+const IMPLEMENTATION_FIELDS = ['beacon', 'implementation'];
+const ZERO_ADDRESS = `0x${'0'.repeat(40)}`;
 const asHex = bytes => `0x${Buffer.from(bytes).toString('hex')}`;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const circuitKey = (processor, id) => `${processor.toLowerCase()}:${id}`;
@@ -24,13 +26,13 @@ function parseTarget(processor, id) {
   return { processor, id: number.toString() };
 }
 
-async function readGraph(rpc, processor, id) {
+async function readGraph(rpc, processor, id, blockTag) {
   const records = new Map();
   async function read(target) {
     const key = circuitKey(target.processor, target.id);
     if (records.has(key)) return records.get(key);
-    const info = await rpc.circuitInfo(target.processor, target.id);
-    const raw = await rpc.netlist(target.processor, target.id);
+    const info = await rpc.circuitInfo(target.processor, target.id, blockTag);
+    const raw = await rpc.netlist(target.processor, target.id, blockTag);
     const refs = n.decode(raw, info.nIn)
       .filter(e => e.op === n.REF)
       .map(e => ({ processor: asHex(e.cpu), id: e.cid.toString() }));
@@ -196,15 +198,32 @@ async function checkCircuit(rpc, top, spec, { localRaw, allowTruth = false } = {
   return result;
 }
 
-async function snapshotCircuit(rpc, processor, id) {
-  const { top, records } = await readGraph(rpc, processor, id);
-  const refs = [...records.values()].slice(1).map(record => ({
-    processor: record.processor, id: record.id, circuitInfo: record.info, netlistSha256: sha256(record.raw),
-  }));
-  return {
-    chainId: CHAIN_ID, processor: top.processor, id: top.id, block: 'latest',
-    circuitInfo: top.info, netlistSha256: sha256(top.raw), refs,
-  };
+async function snapshotCircuit(rpc, processor, id, { trackImplementation = true } = {}) {
+  const block = Number(await rpc.blockNumber());
+  if (!Number.isSafeInteger(block) || block < 0) throw new Error('invalid RPC block number');
+  const blockTag = `0x${block.toString(16)}`;
+  const { records } = await readGraph(rpc, processor, id, blockTag);
+  const beacons = new Map();
+  const implementations = new Map();
+  const rows = [];
+  for (const record of records.values()) {
+    const row = {
+      processor: record.processor, id: record.id, circuitInfo: record.info, netlistSha256: sha256(record.raw),
+    };
+    if (trackImplementation) {
+      const key = row.processor.toLowerCase();
+      if (!beacons.has(key)) beacons.set(key, await rpc.beacon(row.processor, blockTag));
+      const beacon = beacons.get(key);
+      if (!implementations.has(beacon)) {
+        implementations.set(beacon, beacon === ZERO_ADDRESS ? null : await rpc.implementation(beacon, blockTag));
+      }
+      row.beacon = beacon;
+      row.implementation = implementations.get(beacon);
+    }
+    rows.push(row);
+  }
+  const [top, ...refs] = rows;
+  return { chainId: CHAIN_ID, block, ...top, refs };
 }
 
 function validateSnapshot(snapshot) {
@@ -218,11 +237,22 @@ function validateSnapshot(snapshot) {
       !Number.isSafeInteger(row.circuitInfo[field]) || row.circuitInfo[field] < 0)) {
       throw new TypeError(`${label}.circuitInfo must contain ${INFO_FIELDS.join(', ')}`);
     }
-    return { ...row, ...target, netlistSha256: row.netlistSha256.toLowerCase() };
+    const record = { ...row, ...target, netlistSha256: row.netlistSha256.toLowerCase() };
+    for (const field of IMPLEMENTATION_FIELDS) {
+      const value = row[field];
+      if (value === undefined || (field === 'implementation' && value === null && record.beacon === ZERO_ADDRESS)) continue;
+      if (typeof value !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(value)) {
+        throw new TypeError(`${label}.${field} must be a 0x-prefixed address`);
+      }
+      record[field] = value.toLowerCase();
+    }
+    return record;
   }
   const top = validateRecord(snapshot, 'snapshot');
   if (!Number.isSafeInteger(top.chainId) || top.chainId < 0) throw new TypeError('invalid snapshot chainId');
-  if (top.block !== undefined && top.block !== 'latest') throw new TypeError('snapshot block must be latest');
+  if (top.block !== undefined && top.block !== 'latest' && (!Number.isSafeInteger(top.block) || top.block < 0)) {
+    throw new TypeError('snapshot block must be a nonnegative safe integer or latest');
+  }
   if (!Array.isArray(top.refs)) throw new TypeError('snapshot.refs must be an array');
   const seen = new Set([circuitKey(top.processor, top.id)]);
   top.refs = top.refs.map(row => {
@@ -237,7 +267,9 @@ function validateSnapshot(snapshot) {
 
 async function driftCheck(snapshot, rpc) {
   const expected = validateSnapshot(snapshot);
-  const current = await snapshotCircuit(await openChain(rpc), expected.processor, expected.id);
+  const records = [expected, ...expected.refs];
+  const trackImplementation = records.some(row => IMPLEMENTATION_FIELDS.some(field => row[field] !== undefined));
+  const current = await snapshotCircuit(await openChain(rpc), expected.processor, expected.id, { trackImplementation });
   const changes = [];
   function compare(label, field, before, after) {
     if (before !== after) changes.push(`${label} ${field} ${before} -> ${after}`);
@@ -245,6 +277,9 @@ async function driftCheck(snapshot, rpc) {
   function compareRecord(label, before, after) {
     compare(label, 'netlistSha256', before.netlistSha256, after.netlistSha256);
     for (const field of INFO_FIELDS) compare(label, `circuitInfo.${field}`, before.circuitInfo[field], after.circuitInfo[field]);
+    for (const field of IMPLEMENTATION_FIELDS) {
+      if (before[field] !== undefined) compare(label, field, before[field], after[field]);
+    }
   }
 
   const label = `circuit ${expected.processor}#${expected.id}`;
@@ -259,7 +294,12 @@ async function driftCheck(snapshot, rpc) {
     refs.delete(key);
   }
   for (const ref of refs.values()) changes.push(`REF ${ref.processor}#${ref.id} added to refs`);
-  return { drift: changes.length > 0, changes, processor: current.processor, id: current.id, refs: current.refs.length };
+  const result = {
+    drift: changes.length > 0, changes, processor: current.processor, id: current.id, refs: current.refs.length,
+    snapshotBlock: expected.block ?? null, currentBlock: current.block,
+  };
+  if (!trackImplementation) result.note = 'snapshot predates implementation tracking';
+  return result;
 }
 
 module.exports = {

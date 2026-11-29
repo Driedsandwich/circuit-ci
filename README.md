@@ -1,6 +1,6 @@
 # circuit-ci
 
-circuit-ci is a test runner and change watcher for TapeOut circuits on X Layer. Its MCP server lets AI agents inspect circuits, run checks, and compare snapshots. It uses Node.js built-ins and reads X Layer at `https://rpc.xlayer.tech` (chain ID 196) with `eth_chainId` and `eth_call`. The index scanner also uses `eth_blockNumber` to pin its reads.
+circuit-ci is a test runner and change watcher for TapeOut circuits on X Layer. Its MCP server lets AI agents inspect circuits, run checks, and compare snapshots. It uses Node.js built-ins and reads X Layer at `https://rpc.xlayer.tech` (chain ID 196) with `eth_chainId`, `eth_call`, `eth_blockNumber`, and `eth_getStorageAt`.
 
 The local evaluator implements TAP-02 (Draft), including LATCH state ordering, REF state blocks, and LSB-first bit packing. It ports TapeOut's MIT-licensed reference implementation and uses the official vectors in [`spec/vectors.json`](spec/vectors.json). [TAP-02 reference implementation](https://github.com/TapeOutProtocol/TAPs/blob/main/assets/tap-02/reference.py)
 
@@ -11,7 +11,7 @@ The local evaluator implements TAP-02 (Draft), including LATCH state ordering, R
 circuit-ci checks that circuits taped out on X Layer still compute what they should. TapeOut is a protocol that stores logic circuits as contracts on the X Layer blockchain, where products and other circuits can use them ("tape-out" means publishing a circuit this way). circuit-ci is an MIT-licensed Node.js 22 toolkit with no dependencies, in four forms: a command-line tool, a GitHub Action, an MCP server (the standard way AI agents call tools) and a public index.
 
 - `check` takes the expected outputs of a circuit: a truth table, or a sequence of steps for circuits with LATCH memory. It evaluates every case twice, locally with a port of the TAP-02 reference evaluator and on chain with the circuit's own `eval` or `step`. It lists every mismatch and exits with code 0 (pass), 1 (failure) or 2 (error), so a CI job can stop on failure.
-- `snapshot` saves a fingerprint of a circuit: the SHA-256 of its netlist bytes, its `circuitInfo`, and the same for every circuit it uses through REF elements, recursively. `drift` later re-reads the chain and reports anything that differs from the snapshot.
+- `snapshot` pins the current block and saves the netlist hash, `circuitInfo`, beacon address, and implementation address for the circuit and every recursive REF target. `drift` pins a fresh block and reports differences from the snapshot.
 
 ## Who it is for and how we reach them
 
@@ -19,7 +19,7 @@ Circuit designers; teams that build DeWEB sites, games or agents on TapeOut circ
 
 ## How it uses TapeOut on X Layer
 
-Everything is a read-only `eth_call`; circuit-ci never signs or sends a transaction. It reads taped-out netlists and `circuitInfo`, calls TapeOut `eval` and `step`, and follows REF elements (one circuit using another) recursively. Watching matters because, in the words of the TAP-02 specification's security considerations, "processor contracts are beacon proxies and the factory is not sealed, so stored netlists and their evaluation could change after tape-out", and a circuit's meaning depends on the circuits it references.
+Everything is read-only RPC (`eth_call`, plus `eth_blockNumber` and `eth_getStorageAt` to pin a block and find each processor's beacon); circuit-ci never signs or sends a transaction. It reads taped-out netlists and `circuitInfo`, calls TapeOut `eval` and `step`, and follows REF elements (one circuit using another) recursively. Watching matters because, in the words of the TAP-02 specification's security considerations, "processor contracts are beacon proxies and the factory is not sealed, so stored netlists and their evaluation could change after tape-out", and a circuit's meaning depends on the circuits it references.
 
 ## How it differs from existing tools
 
@@ -31,15 +31,15 @@ The open-source core stays MIT and free. The plan is a hosted layer around the i
 
 ## Why people would pay and keep using it
 
-Hypothesis: teams whose products depend on taped-out circuits will pay for continuous monitoring that follows REF dependencies, while local verification stays free. The TAP-02 specification recommends that verifiers record, for every circuit they read, the block number, the REF closure and the circuit implementation behind the beacon; a hosted monitor keeps that record over time. Use continues as long as those circuits remain part of a product.
+Hypothesis: teams whose products depend on taped-out circuits will pay for continuous monitoring that follows REF dependencies, while local verification stays free. The TAP-02 specification recommends that verifiers record, for every circuit they read, the block number, the REF closure and the circuit implementation behind the beacon; circuit-ci snapshots now record all three, and a hosted monitor would keep that record over time. Use continues as long as those circuits remain part of a product.
 
 ## What we built during the event
 
-Built during X Layer TapeOut Accelerate by one person with AI coding assistance: the CLI, the GitHub Action, the MCP server and the public index. Verified on X Layer: a circuit with REF elements (48 inputs, 24 outputs) matched on-chain `eval` for 64 different input patterns, and a LATCH circuit matched on-chain `step` over an 8-step sequence for both state and outputs. A full read-only scan of X Layer (2026-11-30, 0 request errors) found 12,009 circuits with readable records across 240 processors. The index shows 349 groups of circuits with identical netlist bytes (the largest has 1,545 circuits); 44 groups with the same inputs, outputs and truth table but different bytes, so designs can be compared by gate count (the full adder has 10 designs, from 9 to 31 gates); and the most referenced circuits (one is referenced by 228 other circuits).
+Built during X Layer TapeOut Accelerate by one person with AI coding assistance: the CLI, the GitHub Action, the MCP server and the public index. Verified on X Layer: a circuit with REF elements (48 inputs, 24 outputs) matched on-chain `eval` for 64 different input patterns, and a LATCH circuit matched on-chain `step` over an 8-step sequence for both state and outputs. A full read-only scan of X Layer (2026-11-30, 0 request errors) found 12,009 circuits with readable records across 240 processors. The index shows 349 groups of circuits with identical netlist bytes (the largest has 1,545 circuits); 44 groups with the same inputs, outputs and truth table but different bytes, so designs can be compared by gate count (the full adder has 10 designs, from 9 to 31 gates); and the most referenced circuits (one is referenced by 228 other circuits). Snapshots pin one block and record the REF closure and each processor's beacon and implementation (on X Layer, beacon 0xf70d…991c and implementation 0x977f…29b2, matching the addresses listed in TAP-02).
 
 ## What is next
 
-Refresh the index on a schedule, send alerts when a watched circuit or one of its REF dependencies changes, and record the block number and the beacon's circuit implementation in every snapshot, as TAP-02 recommends.
+Refresh the index on a schedule and send alerts when a watched circuit or one of its REF dependencies changes. Snapshots now record the pinned block, REF closure, and beacon implementations. [TAP-02 section 7, requirement 3](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-02.md#7-requirements-for-tools-and-verifiers)
 
 ## CLI
 
@@ -87,7 +87,9 @@ node bin/circuit-ci.js snapshot "$REF_PROCESSOR" 5 --out snapshot.json
 node bin/circuit-ci.js drift snapshot.json
 ```
 
-Snapshots contain the top-level `circuitInfo` tuple and SHA-256 of the raw netlist bytes, plus those values for every distinct REF target reached recursively. `drift` reports changed fields and added or removed targets. `check`, `eval` and `drift` exit 0 on agreement and 1 on a failed comparison. Usage, file and RPC errors exit 2.
+`snapshot` records the block number as a JSON number in `block`. At that block it reads `circuitInfo`, the raw netlist bytes for `netlistSha256`, the processor's ERC-1967 `beacon` address, and the address returned by the beacon's `implementation()` as `implementation`. The snapshot includes these fields for the circuit and every distinct recursive REF target. A zero beacon slot is recorded as the zero address with `implementation` set to `null`. [TAP-02 section 7, requirement 3](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-02.md#7-requirements-for-tools-and-verifiers)
+
+`drift` pins the latest block, prints the snapshot block and the block it read, and reports changes to recorded fields and REF membership. Legacy snapshots with `"block": "latest"` and no beacon or implementation fields still compare the fields they contain and produce one note that the snapshot predates implementation tracking. `check`, `eval` and `drift` exit 0 on agreement and 1 on a failed comparison. Usage, file and RPC errors exit 2.
 
 ## GitHub Action
 
@@ -117,6 +119,8 @@ Point a stdio MCP client at the server with the absolute path to your checkout. 
 | `drift_check` | `snapshot` object from a snapshot call or file |
 
 Each tool returns JSON in the text content of the MCP result. `evaluate_netlist` runs offline and returns `outputs` and `newState` as `0x`-prefixed byte strings. Signal zero is the low bit of the first byte. Missing bytes read as zero and extra padding is ignored, as in the TAP-02 vectors.
+
+`snapshot_circuit` returns the same JSON as the CLI snapshot file. `drift_check` includes `snapshotBlock`, `currentBlock`, and the legacy `note` when applicable.
 
 ## Public circuit index
 
@@ -167,13 +171,13 @@ CIRCUIT_CI_OFFLINE=1 node --test
 
 | Run | Tests | Passed | Failed | Skipped |
 | --- | ---: | ---: | ---: | ---: |
-| Online | 19 | 19 | 0 | 0 |
-| Offline | 19 | 12 | 0 | 7 |
+| Online | 24 | 24 | 0 | 0 |
+| Offline | 24 | 16 | 0 | 8 |
 
-The online tests compare deployed circuits to the local evaluator and exercise the CLI and MCP read paths. The offline run skips live X Layer checks. Local verification used Node.js v26.13.0. The GitHub workflow uses Node.js 22.
+The online tests compare deployed circuits to the local evaluator and exercise the CLI, MCP, and snapshot read paths. The offline run skips live X Layer checks. Local verification used Node.js v22.23.5. The GitHub workflow uses Node.js 22.
 
 ## Limits
 
-- RPC comparisons and snapshots use `latest`. A public RPC outage can interrupt a run. Snapshots track netlist bytes and circuit metadata, so proxy implementation changes with identical recorded values are outside their scope.
+- `snapshot` and `drift` pin their reads to one block per run. The public RPC must retain state for that block until the reads finish.
 - The offline MCP evaluator accepts a standalone netlist. A REF needs target netlists, which the on-chain tools resolve automatically.
 - Netlist evaluation is not resource-bounded. The CLI caps exhaustive `truth` checks at 20 input bits.

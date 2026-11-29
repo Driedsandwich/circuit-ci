@@ -68,7 +68,7 @@ const tools = [
   },
   {
     name: 'snapshot_circuit',
-    description: 'Read circuit metadata and netlist hashes for a circuit and its recursive REF targets.',
+    description: 'Record the block, circuit metadata, netlist hashes, beacons and implementations for a circuit and its recursive REF targets.',
     inputSchema: objectSchema(targetProperties, targetRequired),
     async run(args) {
       const { processor, id } = parseTarget(args.processor, args.id);
@@ -77,7 +77,7 @@ const tools = [
   },
   {
     name: 'drift_check',
-    description: 'Compare a snapshot to the latest circuit metadata and netlist hashes on X Layer.',
+    description: 'Compare a snapshot to circuit metadata, netlist hashes, beacons and implementations at the latest X Layer block.',
     inputSchema: objectSchema({ snapshot: { type: 'object' } }, ['snapshot']),
     run(args) {
       return driftCheck(args.snapshot);
