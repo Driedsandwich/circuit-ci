@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Search TapeOut circuits on X Layer, compare gate designs, and explore their references.">
+  <title>TapeOut Circuit Index · circuit-ci</title>
+  <link rel="stylesheet" href="assets/index.css">
+  <script type="module" src="assets/index.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="#/"><span class="mark" aria-hidden="true">⊞</span> circuit-ci</a>
+      <nav aria-label="Main">
+        <a href="#catalog">Catalog</a>
+        <a href="#designs">Designs</a>
+        <a href="#identical">Identical bytes</a>
+        <a href="#references">References</a>
+        <a href="llms.txt">Data guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div id="home">
+      <section class="hero" aria-labelledby="home-title">
+        <div class="wrap hero-inner">
+          <div>
+            <p class="eyebrow">TapeOut on X Layer</p>
+            <h1 id="home-title">Circuit Index</h1>
+            <p class="hero-description">Explore registered circuits, compare equivalent designs by gate count, and see which circuits other designs reference.</p>
+          </div>
+          <div class="snapshot">
+            <h2>Scan snapshot</h2>
+            <dl id="snapshot"></dl>
+            <a href="index.json">Machine-readable data <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+
+      <div class="wrap">
+        <dl class="metrics" id="metrics"></dl>
+        <p id="load-status" role="status">Loading circuit data…</p>
+        <noscript><p>Browse the <a href="index.json">data manifest</a> to access the index as JSON.</p></noscript>
+
+        <section id="catalog" class="section" aria-labelledby="catalog-title" hidden>
+          <div class="section-heading">
+            <h2 id="catalog-title">Circuit catalog</h2>
+          </div>
+          <form id="search" role="search">
+            <label for="query">Processor address or circuit ID</label>
+            <input id="query" type="search" placeholder="Enter an address or ID" autocomplete="off" spellcheck="false">
+          </form>
+          <div id="catalog-rows"></div>
+        </section>
+
+        <section id="designs" class="section" aria-labelledby="designs-title" hidden>
+          <div class="section-heading">
+            <h2 id="designs-title">Same function, different design</h2>
+          </div>
+          <p>These circuits have the same input and output widths and the same truth table. Expand a group to compare distinct netlists by gate count.</p>
+          <div id="design-groups"></div>
+        </section>
+
+        <section id="identical" class="section" aria-labelledby="identical-title" hidden>
+          <div class="section-heading">
+            <h2 id="identical-title">Identical bytes</h2>
+          </div>
+          <p>Registration order (processor index, then circuit ID) is a proxy for “earlier” and does not prove authorship. Small standard gates are expected to repeat.</p>
+          <div id="identical-groups"></div>
+          <details class="group standard">
+            <summary id="small-heading">Standard small gates</summary>
+            <p>Every circuit in these groups has four gates or fewer.</p>
+            <div id="small-groups"></div>
+          </details>
+        </section>
+
+        <section id="references" class="section" aria-labelledby="references-title" hidden>
+          <div class="section-heading">
+            <h2 id="references-title">Most referenced circuits</h2>
+          </div>
+          <p>Frequently referenced circuits act as standard cells in this dataset. Each dependent counts once per target, even when it uses several REF instructions to the same circuit.</p>
+          <div id="reference-rows"></div>
+        </section>
+      </div>
+    </div>
+
+    <article id="detail" class="wrap detail" hidden></article>
+  </main>
+
+  <footer class="wrap footer">
+    <span>TapeOut Circuit Index</span>
+    <div><a href="data/scan_meta.json">Scan metadata</a><a href="llms.txt">Data guide</a></div>
+  </footer>
+</body>
+</html>

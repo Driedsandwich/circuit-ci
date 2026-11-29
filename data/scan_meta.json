@@ -1,0 +1,13 @@
+{
+ "chain": "X Layer",
+ "chainId": 196,
+ "rpc": "https://rpc.xlayer.tech",
+ "factory": "0x1f09DAeFA827f02CBb40967cc91b259763760761",
+ "method": "read-only eth_call: cpuCount, cpuAt, nextId, circuitInfo, netlist for every circuit id below nextId; truth tables computed locally with the TAP-02 reference implementation for circuits with nState 0 and nIn <= 6",
+ "scan_finished_at": "2026-11-30T03:06:21+0900",
+ "duration_seconds": 4390,
+ "processors_at_start": 461,
+ "circuits_with_records": 12009,
+ "request_errors": 0,
+ "note": "Circuit ids whose circuitInfo did not return a record were skipped. Registration order (processor index, then circuit id) is not proof of authorship."
+}

@@ -1,0 +1,33 @@
+name: circuit-ci
+description: Check TapeOut circuits and detect snapshot drift on X Layer
+inputs:
+  processor:
+    description: TapeOut processor address
+    required: true
+  id:
+    description: Circuit ID
+    required: true
+  spec:
+    description: Path to a trusted circuit spec in the caller's checkout
+    required: true
+  snapshot:
+    description: Optional path to a circuit snapshot in the caller's checkout
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Check circuit
+      shell: bash
+      env:
+        CIRCUIT_PROCESSOR: ${{ inputs.processor }}
+        CIRCUIT_ID: ${{ inputs.id }}
+        CIRCUIT_SPEC: ${{ inputs.spec }}
+      run: |
+        node "$GITHUB_ACTION_PATH/bin/circuit-ci.js" check "$CIRCUIT_PROCESSOR" "$CIRCUIT_ID" --spec "$CIRCUIT_SPEC"
+    - name: Check snapshot drift
+      if: ${{ !cancelled() && inputs.snapshot != '' }}
+      shell: bash
+      env:
+        CIRCUIT_SNAPSHOT: ${{ inputs.snapshot }}
+      run: |
+        node "$GITHUB_ACTION_PATH/bin/circuit-ci.js" drift "$CIRCUIT_SNAPSHOT"

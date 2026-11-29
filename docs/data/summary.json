@@ -1,0 +1,20 @@
+{
+  "chain": "X Layer",
+  "chainId": 196,
+  "factory": "0x1f09DAeFA827f02CBb40967cc91b259763760761",
+  "processors_at_start": 461,
+  "processors_with_records": 240,
+  "circuits": 12009,
+  "truth_tables": 5823,
+  "circuits_with_ref": 317,
+  "stateful_circuits": 3068,
+  "scan_block_number": null,
+  "scan_finished_at": "2026-11-29T18:06:21.000Z",
+  "request_errors": 0,
+  "unique_netlists": 2201,
+  "identical_bytes_groups": 349,
+  "standard_small_gate_groups": 29,
+  "same_function_groups": 44,
+  "referenced_circuits": 72,
+  "ref_edges": 369
+}

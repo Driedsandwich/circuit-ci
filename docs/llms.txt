@@ -1,0 +1,20 @@
+# TapeOut Circuit Index
+
+> A read-only catalog of registered TapeOut circuits on X Layer, with observed truth tables, netlist groups, and direct REF relationships.
+
+- [Machine-readable manifest](index.json) documents the feeds and their fields.
+- [Circuit records](data/index.json) is a JSON array. The repository's data/index.jsonl has the same record format, one object per line.
+- [Scan summary](data/summary.json) contains index counts, chain and factory, scan completion time in UTC, scan block number when recorded, and reported request errors.
+- [Groups and REF graph](data/clusters.json) contains identical-byte groups, same-function groups with distinct designs, incoming REF edges, the highest-ranked targets, and per-processor totals.
+- [Original scan metadata](data/scan_meta.json) describes how and when the snapshot was collected.
+- [Browser index](index.html) provides address and ID search. Append #/<processor>/<circuit_id> to open a circuit.
+
+Join records and clusters using the key <lowercase processor address>/<decimal circuit_id>. Each circuit record contains processor, processor_index, circuit_id, input/output/state widths (nIn, nOut, nState), the reported gate count (gates), netlist length in bytes (netlist_len), and SHA-256 of its raw bytes (netlist_sha256). ref_targets lists direct REF instructions as [processor, circuit_id] pairs in netlist order, including repeats. has_ref and has_latch describe direct opcodes.
+
+When available, truth lists the output bit strings in increasing input-index order. The first character of each string is output signal zero. The least significant bit of each input index is input signal zero. name is a function label or null. Records without a truth table omit both fields.
+
+Identical-byte groups use raw netlist digests. Functional equivalence uses input count, output count, and the complete truth table. Registration order (processor index, then circuit ID) is a proxy for “earlier” and does not prove authorship. Small standard gates are expected to repeat. Each direct referencing circuit counts once per target.
+
+## MCP
+
+From a circuit-ci checkout, run node bin/circuit-ci-mcp.js as a stdio MCP server. Use circuit_info or check_circuit for current chain data, evaluate_netlist for a standalone netlist offline, and snapshot_circuit and drift_check to compare chain records over time. Use the feeds above for catalog searches.
