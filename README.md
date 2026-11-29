@@ -15,7 +15,7 @@ circuit-ci checks that circuits taped out on X Layer still compute what they sho
 
 ## Who it is for and how we reach them
 
-Circuit designers; teams that build DeWEB sites, games or agents on TapeOut circuits; ecosystem teams who want to see what is actually on chain; and AI agents. Plan: make each form lead to the others. Every circuit page in the index shows the exact commands to test and watch that circuit, and the README shows how to add the GitHub Action and the MCP server.
+Circuit designers; teams that build DeWEB sites, games or agents on TapeOut circuits; ecosystem teams who want to see what is actually on chain; and AI agents. Plan: make each form lead to the others. Every circuit page in the index shows the exact commands to test that circuit and to compare it later with a saved snapshot, and the README shows how to add the GitHub Action and the MCP server.
 
 ## How it uses TapeOut on X Layer
 
