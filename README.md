@@ -18,6 +18,10 @@ Circuit designers; teams building DeWEB apps, games or agents on TapeOut circuit
 
 Everything is read-only `eth_call`; it never signs or sends a transaction. circuit-ci reads taped-out netlists and `circuitInfo`, calls TapeOut `eval` and `step`, and follows REF targets recursively. Watching for change matters because the TAP-02 specification notes that processor contracts are beacon proxies and the factory is not sealed, so stored netlists and their evaluation could change after tape-out, and REF circuits depend on other circuits.
 
+## How it differs from existing tools
+
+Among the projects on the event's public voting page are circuit tools (an optimizer, natural language to NAND with exhaustive pre-tape-out checks, collaborative tape-out) and an integrity monitor for TapeOut and DeWEB. circuit-ci focuses on what is already on chain: live read-only checks against on-chain `eval` and `step`, change watching after tape-out that follows REF dependencies, CI exit codes and pull-request annotations, MCP tools for agents, and a public index of every readable circuit. The problem it addresses: products built on taped-out circuits need a repeatable way to confirm that those circuits, and the circuits they reference, still behave as expected.
+
 ## Business model (plan, not yet validated)
 
 The open-source core stays MIT and free. The plan is a hosted layer around the index and monitoring: recurring drift checks, team alerts and history, and convenient API or agent access. This is a hypothesis, not validated revenue.
