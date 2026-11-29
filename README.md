@@ -84,7 +84,7 @@ Snapshots contain the top-level `circuitInfo` tuple and SHA-256 of the raw netli
 
 ## GitHub Action
 
-The composite action runs `check` with `processor`, `id` and `spec`, then runs `drift` when given a `snapshot` path. The caller sets up Node.js 22 and supplies paths relative to its own checkout. Copy the example workflow to the caller's workflows directory; it uses `Driedsandwich/circuit-ci@main` (pin a commit SHA for production use). [Example workflow](examples/workflow-example.yml)
+The composite action runs `check` with `processor`, `id` and `spec`, then runs `drift` when given a `snapshot` path. The caller sets up Node.js 22 and supplies paths relative to its own checkout. Copy the example workflow to the caller's workflows directory; it uses `Driedsandwich/circuit-ci@main` (pin a commit SHA for production use). In GitHub Actions, failing cases and drift are also reported as error annotations on the run and the pull request. This repository runs the action on itself in [`circuit-check.yml`](.github/workflows/circuit-check.yml). [Example workflow](examples/workflow-example.yml)
 
 ## MCP
 
@@ -160,8 +160,8 @@ CIRCUIT_CI_OFFLINE=1 node --test
 
 | Run | Tests | Passed | Failed | Skipped |
 | --- | ---: | ---: | ---: | ---: |
-| Online | 18 | 18 | 0 | 0 |
-| Offline | 18 | 12 | 0 | 6 |
+| Online | 19 | 19 | 0 | 0 |
+| Offline | 19 | 12 | 0 | 7 |
 
 The online tests compare deployed circuits to the local evaluator and exercise the CLI and MCP read paths. The offline run skips live X Layer checks. Local verification used Node.js v26.13.0. The GitHub workflow uses Node.js 22.
 

@@ -51,12 +51,19 @@ function parseArgs(argv) {
 
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
+// In GitHub Actions, also emit workflow commands so failures appear as annotations on the run and the pull request.
+const inActions = process.env.GITHUB_ACTIONS === 'true';
+const escapeCommand = text => String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+function annotate(title, message) {
+  if (inActions) console.log(`::error title=${escapeCommand(title).replace(/:/g, '%3A').replace(/,/g, '%2C')}::${escapeCommand(message)}`);
+}
+
 async function main(argv) {
   const args = parseArgs(argv);
   if (args.command === 'drift') {
     const result = await driftCheck(readJson(args.file));
     if (result.drift) {
-      for (const change of result.changes) console.log(`drift: ${change}`);
+      for (const change of result.changes) { console.log(`drift: ${change}`); annotate('circuit-ci drift', change); }
       return 1;
     }
     console.log(`no drift detected for ${result.processor}#${result.id} and ${result.refs} REF targets`);
@@ -97,7 +104,9 @@ async function main(argv) {
   for (const row of result.failures) {
     const step = row.step === undefined ? '' : ` step=${row.step}`;
     const state = row.newState ? ` newState(local=${row.newState.local},onchain=${row.newState.onchain})` : '';
-    console.error(`FAIL${step} input=${row.input} expected=${row.expected} local=${row.local} onchain=${row.onchain}${state}`);
+    const line = `FAIL${step} input=${row.input} expected=${row.expected} local=${row.local} onchain=${row.onchain}${state}`;
+    console.error(line);
+    annotate(`circuit-ci check ${args.processor}#${args.id}`, line);
   }
   console.log(`${result.passed}/${result.total} cases passed${args.local ? ' (local netlist)' : ''}`);
   return result.match ? 0 : 1;
