@@ -160,7 +160,7 @@ The supplied X Layer scan finished at **2026-11-29 18:06:21 UTC** (2026-11-30 03
 
 Registration order (processor index, then circuit ID) is a proxy for “earlier” and does not prove authorship. Small standard gates are expected to repeat. The REF ranking counts distinct circuits that refer directly to each target. [Index summary](data/summary.json) · [Groups and REF graph](data/clusters.json)
 
-A live check at block 77,206,789 scanned processor indices 0 through 2. All 230 records matched the supplied JSONL byte for byte, with zero request errors.
+A live re-scan on 2026-11-30 (starting at block 77,245,408) read processor indices 0 through 2 again. All 230 records matched the published JSONL byte for byte (the re-scan counted 2 request errors and still wrote all 230 records).
 
 ## Tests
 
@@ -174,7 +174,7 @@ CIRCUIT_CI_OFFLINE=1 node --test
 | Online | 24 | 24 | 0 | 0 |
 | Offline | 24 | 16 | 0 | 8 |
 
-The online tests compare deployed circuits to the local evaluator and exercise the CLI, MCP, and snapshot read paths. The offline run skips live X Layer checks. Local verification used Node.js v22.23.5. The GitHub workflow uses Node.js 22.
+The online tests compare deployed circuits to the local evaluator and exercise the CLI, MCP, and snapshot read paths. The offline run skips live X Layer checks. Local verification used Node.js v22.22.3 (2026-11-30). The GitHub workflow uses Node.js 22.
 
 ## Limits
 
