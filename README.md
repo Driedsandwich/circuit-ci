@@ -4,7 +4,7 @@ circuit-ci is a test runner and change checker for TapeOut circuits on X Layer. 
 
 The local evaluator implements TAP-02 (Draft), including LATCH state ordering, REF state blocks, and LSB-first bit packing. It ports TapeOut's MIT-licensed reference implementation and uses the official vectors in [`spec/vectors.json`](spec/vectors.json). [TAP-02 reference implementation](https://github.com/TapeOutProtocol/TAPs/blob/main/assets/tap-02/reference.py)
 
-**Public circuit index:** https://driedsandwich.github.io/circuit-ci/ · **Demo video:** https://youtu.be/H7Z5lcFF9WI · Built for X Layer TapeOut Accelerate
+**Public circuit index:** https://driedsandwich.github.io/circuit-ci/ · **Demo video:** https://youtu.be/I1YDMMIrV8M · Built for X Layer TapeOut Accelerate
 
 ## What it is
 
@@ -19,7 +19,7 @@ Circuit designers; teams that build DeWEB sites, games or agents on TapeOut circ
 
 ## How it uses TapeOut on X Layer
 
-Everything is read-only RPC (`eth_call`, plus `eth_blockNumber` and `eth_getStorageAt` to pin a block and find each processor's beacon); circuit-ci never signs or sends a transaction. It reads taped-out netlists and `circuitInfo`, calls TapeOut `eval` and `step`, and follows REF elements (one circuit using another) recursively. Watching matters because, in the words of the TAP-02 specification's security considerations, "processor contracts are beacon proxies and the factory is not sealed, so stored netlists and their evaluation could change after tape-out", and a circuit's meaning depends on the circuits it references.
+Everything is read-only RPC (`eth_call`, plus `eth_blockNumber` and `eth_getStorageAt` to pin a block and find each processor's beacon); circuit-ci never signs or sends a transaction. It reads taped-out netlists and `circuitInfo`, calls TapeOut `eval` and `step`, and follows REF elements (one circuit using another) recursively. Checking for changes matters because, in the words of the TAP-02 specification's security considerations, "processor contracts are beacon proxies and the factory is not sealed, so stored netlists and their evaluation could change after tape-out", and a circuit's meaning depends on the circuits it references.
 
 ## How it differs from existing tools
 
