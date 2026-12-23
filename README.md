@@ -79,7 +79,7 @@ node bin/circuit-ci.js check "$LATCH_PROCESSOR" 1 --spec sequence.json
 node bin/circuit-ci.js check "$LATCH_PROCESSOR" 1 --spec sequence.json --local netlist.hex
 ```
 
-CLI vectors use binary or hexadecimal integers with signal zero at the least significant bit. A spec may also use a `truth` JavaScript expression to generate expected outputs from the array of input bits `i`. The CLI executes `truth` as JavaScript, so use trusted specs. `--local` substitutes a hex netlist and takes dimensions and direct REF targets from the deployed circuit.
+CLI vectors use binary or hexadecimal integers with signal zero at the least significant bit. A spec may also use a `truth` JavaScript expression to generate expected outputs from the array of input bits `i`. The CLI executes `truth` as JavaScript, so use trusted specs. `--local` substitutes a hex netlist and takes dimensions and direct REF targets from the deployed circuit. `netlist.hex` in the example is your own file, one hex string of TAP-02 records; this repository does not include it, and a missing file exits 2.
 
 ```sh
 REF_PROCESSOR=0xcc42b53b967f341534f285010f4fff67107b958a
