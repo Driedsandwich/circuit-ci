@@ -9,6 +9,15 @@ const offline = process.env.CIRCUIT_CI_OFFLINE === '1';
 const cli = path.join(__dirname, '..', 'bin', 'circuit-ci.js');
 const FULL_ADDER = '0xca6fa40e0b548aba9132f3f5050ee4c4c5eb7340';
 
+test('--help prints the usage and exits 0; a missing command still exits 2', () => {
+  for (const flag of ['--help', '-h']) {
+    const run = spawnSync(process.execPath, [cli, flag], { encoding: 'utf8' });
+    assert.equal(run.status, 0);
+    assert.match(run.stdout, /^Usage:/);
+  }
+  assert.equal(spawnSync(process.execPath, [cli], { encoding: 'utf8' }).status, 2);
+});
+
 test('check emits GitHub annotations only inside GitHub Actions', offline ? { skip: 'CIRCUIT_CI_OFFLINE=1: network chain comparison disabled' } : {}, () => {
   // The spec is built here, not read from examples/, so editing the example cannot change this test.
   const cases = Array.from({ length: 8 }, (_, x) => {

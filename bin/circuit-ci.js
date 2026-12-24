@@ -59,6 +59,10 @@ function annotate(title, message) {
 }
 
 async function main(argv) {
+  if (argv.length === 1 && (argv[0] === '--help' || argv[0] === '-h')) {
+    console.log(usage);
+    return 0;
+  }
   const args = parseArgs(argv);
   if (args.command === 'drift') {
     const result = await driftCheck(readJson(args.file));
