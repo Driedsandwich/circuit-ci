@@ -171,10 +171,10 @@ CIRCUIT_CI_OFFLINE=1 node --test
 
 | Run | Tests | Passed | Failed | Skipped |
 | --- | ---: | ---: | ---: | ---: |
-| Online | 24 | 24 | 0 | 0 |
-| Offline | 24 | 16 | 0 | 8 |
+| Online | 25 | 25 | 0 | 0 |
+| Offline | 25 | 17 | 0 | 8 |
 
-The online tests compare deployed circuits to the local evaluator and exercise the CLI, MCP, and snapshot read paths. The offline run skips live X Layer checks. Local verification used Node.js v22.22.3 (2026-11-30). The GitHub workflow uses Node.js 22.
+The online tests compare deployed circuits to the local evaluator and exercise the CLI, MCP, and snapshot read paths. The offline run skips live X Layer checks. Local verification used Node.js v22.22.3 (2026-12-25). The GitHub workflow uses Node.js 22.
 
 ## Limits
 
