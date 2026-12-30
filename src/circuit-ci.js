@@ -128,6 +128,9 @@ function validateSpec(spec, { allowTruth = false } = {}) {
   if (!hasTruth && spec.cases === undefined && spec.sequence === undefined) {
     throw new TypeError(`spec must contain cases[] or sequence[]${allowTruth ? ' or truth' : ''}`);
   }
+  if (!hasTruth && !spec.cases?.length && !spec.sequence?.length) {
+    throw new TypeError('spec must contain at least one test row');
+  }
 }
 
 function* truthCases(expression, nIn) {
@@ -135,7 +138,7 @@ function* truthCases(expression, nIn) {
   const evaluate = new Function('i', `return (${expression});`);
   for (let value = 0; value < 2 ** nIn; value++) {
     const input = Array.from({ length: nIn }, (_, i) => (value >> i) & 1);
-    const output = evaluate(input);
+    const output = evaluate(input.slice());
     if (!Array.isArray(output) || Array.from(output).some(bit => bit !== 0 && bit !== 1)) {
       throw new TypeError('truth expression must return an array of 0/1 bits');
     }
@@ -198,7 +201,7 @@ async function checkCircuit(rpc, top, spec, { localRaw, allowTruth = false } = {
   return result;
 }
 
-async function snapshotCircuit(rpc, processor, id, { trackImplementation = true } = {}) {
+async function snapshotCircuit(rpc, processor, id, { trackImplementation = true, requireRecord = true } = {}) {
   const block = Number(await rpc.blockNumber());
   if (!Number.isSafeInteger(block) || block < 0) throw new Error('invalid RPC block number');
   const blockTag = `0x${block.toString(16)}`;
@@ -207,6 +210,10 @@ async function snapshotCircuit(rpc, processor, id, { trackImplementation = true 
   const implementations = new Map();
   const rows = [];
   for (const record of records.values()) {
+    if (requireRecord && (!record.raw.length || record.info.nOut === 0 ||
+        INFO_FIELDS.some(field => !Number.isSafeInteger(record.info[field]) || record.info[field] < 0))) {
+      throw new Error(`missing or invalid circuit record for ${record.processor}#${record.id}`);
+    }
     const row = {
       processor: record.processor, id: record.id, circuitInfo: record.info, netlistSha256: sha256(record.raw),
     };
@@ -269,7 +276,9 @@ async function driftCheck(snapshot, rpc) {
   const expected = validateSnapshot(snapshot);
   const records = [expected, ...expected.refs];
   const trackImplementation = records.some(row => IMPLEMENTATION_FIELDS.some(field => row[field] !== undefined));
-  const current = await snapshotCircuit(await openChain(rpc), expected.processor, expected.id, { trackImplementation });
+  const current = await snapshotCircuit(await openChain(rpc), expected.processor, expected.id, {
+    trackImplementation, requireRecord: false,
+  });
   const changes = [];
   function compare(label, field, before, after) {
     if (before !== after) changes.push(`${label} ${field} ${before} -> ${after}`);
